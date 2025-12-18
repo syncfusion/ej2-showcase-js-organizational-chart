@@ -1,29 +1,33 @@
-var UtilityMethods = (function () {
-    function UtilityMethods() {
-    };
-    // To execute toolbar click operation
-    UtilityMethods.prototype.toolbarClick = function(args)
-    {
-        let item = args.item.tooltipText;
-        switch(item)
-        {
+import { expandIcon  } from './index.js';
+class UtilityMethods {
+    constructor() {
+        this.matchingNodes = [];
+        this.currentShapeTemplate = 'Image at left';
+        this.currentIndex = 0;
+        this.showHidePictures=[]
+    }
+
+    // To execute toolbar click operation.
+    toolbarClick(args) {
+        const item = args.item.tooltipText;
+        switch (item) {
             case 'Save Diagram':
-                this.download(diagram.saveDiagram());
+                this.download(diagram.ej2_instances[0].saveDiagram());
                 break;
             case 'Open Diagram':
-                document.getElementsByClassName('e-file-select-wrap')[0].querySelector('button').click();
+                document.querySelector('.e-file-select-wrap button').click();
                 break;
             case 'Print Diagram':
                 this.btnPrintClick();
                 break;
             case 'Export Diagram':
-                exportDialog.show();
+                exportDialog.ej2_instances[0].show();
                 break;
              case 'Undo':
-                diagram.undo();
+                diagram.ej2_instances[0].undo();
                 break;
             case 'Redo':
-                diagram.redo();
+                diagram.ej2_instances[0].redo();
                 break;
             case 'Bold':
                 this.applyStyle('bold');
@@ -35,39 +39,28 @@ var UtilityMethods = (function () {
                 this.applyStyle('underline');
                 break;
             case 'Select Tool':
-                diagram.clearSelection();
-                diagram.tool = ej.diagrams.DiagramTools.Default;
+                diagram.ej2_instances[0].clearSelection();
+                diagram.ej2_instances[0].tool = ej.diagrams.DiagramTools.Default;
                 break;
             case 'Pan Tool':
-                diagram.clearSelection()
-                diagram.tool = ej.diagrams.DiagramTools.ZoomPan;
+                diagram.ej2_instances[0].clearSelection();
+                diagram.ej2_instances[0].tool = ej.diagrams.DiagramTools.ZoomPan;
                 break;
             case 'Overview':
-                let position = document.getElementById('overview-container').style.position;
-                if(position === 'absolute'){
-                    document.getElementById('overview-container').style.position = '';
-                    document.getElementById('overview-container').style.zIndex = "-1";
-                    args.item.cssClass = args.item.cssClass.replace('active','');
-                }else{
-                    document.getElementById('overview-container').style.position = "absolute";
-                    document.getElementById('overview-container').style.zIndex = "1000";
-                    args.item.cssClass += ' active';
-                    let overview = document.getElementById('overview').ej2_instances[0];
-                    overview.refresh();
-                }
+                this.toggleOverview(args);
                 break;
         }
         if (item === 'Select Tool' || item === 'Pan Tool') {
-            if (args.item.cssClass.indexOf('tb-item-selected') === -1) {
+            if (!args.item.cssClass.includes('tb-item-selected')) {
                 this.removeSelectedToolbarItem();
                 args.item.cssClass += ' tb-item-selected';
             }
         }
-        diagram.dataBind();
-     };
-     // To apply annotation style to selected Node.
-     UtilityMethods.prototype.applyStyle = function (style) {
-        let node = diagram.selectedItems.nodes[0];
+        diagram.ej2_instances[0].dataBind();
+    }
+    // To apply annotation style to the selected Node.
+    applyStyle(style) {
+        const node = diagram.ej2_instances[0].selectedItems.nodes[0];
         switch (style) {
             case 'bold':
                 node.data.IsBold = !node.data.IsBold;
@@ -78,15 +71,20 @@ var UtilityMethods = (function () {
             case 'underline':
                 node.data.Decoration = node.data.Decoration === 'Underline' ? 'None' : 'Underline';
                 break;
-        };
-        var args = {itemData:{text:style}};
+        }
+        const args = { itemData: { text: style } };
         this.fontStyleChange(args);
-     };
-    // To Change font style of the selected node.
-    UtilityMethods.prototype.fontStyleChange = function (args) {
+    }
+
+    fontColorChange(args) {
+        var parameter = { itemData:{text:args.value},itemValue:'fontColor'};
+        this.fontStyleChange(parameter);
+    };
+    // To change font style of the selected node.
+    fontStyleChange(args) {
         var type;
         var font = args.itemData.text;
-        var node = diagram.selectedItems.nodes[0];
+        var node = diagram.ej2_instances[0].selectedItems.nodes[0];
         if(args.value){
             type = 'fontSize';
             node.data.FontSize = font;
@@ -122,7 +120,7 @@ var UtilityMethods = (function () {
             name.style.fontFamily = font;
           }
         }
-        
+
         var desig = document.getElementById(node.id+ '_desig_text');
         if(desig){
             if(type === 'fontSize'){
@@ -227,271 +225,148 @@ var UtilityMethods = (function () {
                 employeeID.style.fontFamily = font;
             }
         }
-        
-    };
-    // To Change font color of the selected node.
-    UtilityMethods.prototype.fontColorChange = function (args) {
-        var parameter = { itemData:{text:args.value},itemValue:'fontColor'};
-        this.fontStyleChange(parameter);
-    };
-    // To Change fill color of the selected node.
-    UtilityMethods.prototype.fillColorChange = function (args) {
-        var fillColor = args.value;
-        for(var i=0;i<diagram.selectedItems.nodes.length;i++){
-            let outerContainer = document.getElementById(diagram.selectedItems.nodes[i].id+'_outerstack');
+    }
+    // To change fill color of the selected node.
+    fillColorChange(args) {
+        const fillColor = args.value;
+        diagram.ej2_instances[0].selectedItems.nodes.forEach(node => {
+            const outerContainer = document.getElementById(`${node.id}_outerstack`);
             outerContainer.style.fill = fillColor;
-            diagram.selectedItems.nodes[i].addInfo.fill = fillColor;
-            diagram.selectedItems.nodes[i].data.Fill = fillColor;
-        }
-        diagram.dataBind();
-    };
-    // To Change stroke color of the selected node.
-    UtilityMethods.prototype.strokeColorChange = function (args) {
-        var strokeColor = args.value;
-        for(var i=0;i<diagram.selectedItems.nodes.length;i++){
-            let outerContainer = document.getElementById(diagram.selectedItems.nodes[i].id+'_outerstack');
-            outerContainer.style.stroke = strokeColor;
-            diagram.selectedItems.nodes[i].data.StrokeColor = strokeColor;
-        }
-        diagram.dataBind();
+            node.addInfo.fill = fillColor;
+            node.data.Fill = fillColor;
+            node.style.fill = fillColor;
+        });
+        diagram.ej2_instances[0].dataBind();
+    }
 
-    };
-    // To get the buutons for the dialog.
-    UtilityMethods.prototype.getDialogButtons = function(dialogType)
-    {
-        var buttons= [];
-        switch (dialogType) {
-            case 'export':
-                buttons.push({
-                    click: this.btnExportClick.bind(this), buttonModel: { content: 'Export', cssClass: 'e-flat e-db-primary', isPrimary: true }
-                });
-                break;
-            case 'editNode':
-                buttons.push({
-                    click: this.btnEditNodeClick.bind(this),
-                    buttonModel: { content: 'Apply', cssClass: 'e-flat e-db-primary', isPrimary: true }
-                });
-                break;
-            case 'search':
-                buttons.push({
-                    click: this.btnSearchClick.bind(this),
-                    buttonModel: { cssClass: 'e-flat e-db-primary',iconCss:'e-icons e-search',isPrimary: true }
-                },{
-                    click: this.btnPrevClick.bind(this),
-                    buttonModel: { content: '&#171; Previous', cssClass: 'e-flat e-db-primary', isPrimary: true ,fontSize:20}
-                },{
-                    click: this.btnNextClick.bind(this),
-                    buttonModel: { content: 'Next &#187;', cssClass: 'e-flat e-db-primary', isPrimary: true }
-                });
-                break; 
-        }
-        if(dialogType !== 'search'){
-            buttons.push({
-                click: this.btnCancelClick.bind(this),
-                buttonModel: { content: 'Cancel', cssClass: 'e-flat',isPrimary:true }
-            });
-        }
-        return buttons;
-    };
-    // To search the nodes in diagram
-    UtilityMethods.prototype.btnSearchClick = function(args){
-        const selectedValue = document.getElementById('searchDropDown').value; 
-        const searchText = document.getElementById('searchBox').value.replace(/\s+/g, '').toLowerCase(); 
-        matchingNodes = [];
-        currentIndex = 0;
-        diagram.clearSelection();
-        const searchWords = searchText.split(/\s+/); // Split the searchText into individual words
-        const searchRegex = new RegExp(searchWords.map(word => `\\b${word}\\b`).join('.*'), 'i'); // Create a regular expression with 'i' flag to ignore case and match all words
-      
-        matchingNodes = diagram.nodes.filter(node => {
-          if (selectedValue === 'Name' && searchRegex.test(node.data.Name.replace(/\s+/g, '').toLowerCase())) {
-            return true;
-          } else if (selectedValue === 'Employee ID' && searchRegex.test(node.data.EmployeeID.replace(/\s+/g, '').toLowerCase())) {
-            return true;
-          } else if (selectedValue === 'Designation' && searchRegex.test(node.data.Designation.replace(/\s+/g, '').toLowerCase())) {
-            return true;
-          } else if (selectedValue === 'Team' && searchRegex.test(node.data.Team.replace(/\s+/g, '').toLowerCase())) {
-            return true;
-          } else if (selectedValue === 'Email ID' && searchRegex.test(node.data.EmailId.replace(/\s+/g, '').toLowerCase())) {
-            return true;
-          } else if (selectedValue === 'Phone Number' && searchRegex.test(node.data.PhoneNumber.replace(/\s+/g, '').toLowerCase())) {
-            return true;
-          } else {
-            return false;
-          }
+    // To change stroke color of the selected node.
+    strokeColorChange(args) {
+        const strokeColor = args.value;
+        diagram.ej2_instances[0].selectedItems.nodes.forEach(node => {
+            const outerContainer = document.getElementById(`${node.id}_outerstack`);
+            outerContainer.style.stroke = strokeColor;
+            node.data.StrokeColor = strokeColor;
+            node.style.strokeColor = strokeColor;
         });
-            diagram.select([matchingNodes[currentIndex]]);
-    };
-    // To get the next node in search
-    UtilityMethods.prototype.btnNextClick = function(args){
-        if(matchingNodes.length > 0){
-            currentIndex = (currentIndex + 1) % matchingNodes.length; 
-            diagram.select([matchingNodes[currentIndex]]);
+        diagram.ej2_instances[0].dataBind();
+    }
+
+    // To toggle overview visibility.
+    toggleOverview(args) {
+        const overviewContainer = document.getElementById('overview-container');
+        const position = overviewContainer.style.position;
+        if (position === 'absolute') {
+            overviewContainer.style.position = '';
+            overviewContainer.style.zIndex = '-1';
+            args.item.cssClass = args.item.cssClass.replace('active', '');
+        } else {
+            overviewContainer.style.position = 'absolute';
+            overviewContainer.style.zIndex = '1000';
+            args.item.cssClass += ' active';
+            document.getElementById('overview').ej2_instances[0].refresh();
         }
-    };
-    // To get the previous node in search
-    UtilityMethods.prototype.btnPrevClick = function(args){
-        if(matchingNodes.length > 0){
-            currentIndex = (currentIndex - 1 + matchingNodes.length) % matchingNodes.length; 
-            diagram.select([matchingNodes[currentIndex]]);
-        }
-    };
-    // To get cancel button for dialog
-    UtilityMethods.prototype.btnCancelClick = function(args)
-    {
-        var ss = args.target;
-        var key = ss.offsetParent.id;
-        switch (key) {
-            case 'exportDialog':
-                exportDialog.hide();
-                break;
-            case 'editNodeDialog':
-                editNodeDialog.hide();
-                break;
-        }
-    };
-    // To edit the employee details in node.
-    UtilityMethods.prototype.btnEditNodeClick = function () {
-        var node = diagram.selectedItems.nodes[0];
-        let name = document.getElementById('nodeName');
-        let designation = document.getElementById('nodeRole');
-        let employeeID = document.getElementById('nodeEmployeeID');
-        let team = document.getElementById('nodeTeam');
-        let email = document.getElementById('nodeEmail');
-        let phoneNo = document.getElementById('nodePhoneNumber');
-        node.data.Name = name.value;
-        var nameText = document.getElementById(node.id + '_text1_text');
-        if(nameText){
-            nameText.textContent = name.value;
-        }
-        node.data.Designation = designation.value;
-        var desigText = document.getElementById(node.id + '_desig_text');
-        if(desigText){
-            desigText.textContent = designation.value;
-        }
-        node.data.EmployeeID = employeeID.value;
-        var eidText = document.getElementById(node.id + '_eid_text');
-        if(eidText){
-            eidText.textContent = employeeID.value;
-        }
-        node.data.Team = team.value;
-        var teamText = document.getElementById(node.id + '_team_text');
-        if(teamText){
-            teamText.textContent = team.value;
-        }
-        node.data.EmailId = email.value;
-        var emailText = document.getElementById(node.id + '_email_text');
-        if(emailText){
-            emailText.textContent = email.value;
-        }
-        node.data.PhoneNumber = phoneNo.value;
-        var phoneText = document.getElementById(node.id + '_phone_text');
-        if(phoneText){
-            phoneText.textContent = phoneNo.value;
-        }
-        node.tooltip.content = getContent(node.data);
-        editNodeDialog.hide();
-    };
-    // To print the diagram.
-    UtilityMethods.prototype.btnPrintClick = function () {
-        let options = {region:'Content'};
-        var hOffset = diagram.scrollSettings.horizontalOffset;
-        var vOffset = diagram.scrollSettings.verticalOffset;
-        var zoom = diagram.scrollSettings.currentZoom;
-        localStorage.setItem('print',diagram.saveDiagram());
-        diagram.loadDiagram(localStorage.getItem('print'));
-        diagram.print(options);
-        if(zoom <= 0.45){
-            diagram.fitToPage({mode:'Page',region:'Content'});
-        }else{
-            diagram.scrollSettings.horizontalOffset = hOffset;
-            diagram.scrollSettings.verticalOffset = vOffset;
-        }
-        diagram.dataBind();
-    };
-    // To export the diagram.
-    UtilityMethods.prototype.btnExportClick = function () {
-        var hOffset = diagram.scrollSettings.horizontalOffset;
-        var vOffset = diagram.scrollSettings.verticalOffset;
-        var zoom = diagram.scrollSettings.currentZoom;
-        localStorage.setItem('export',diagram.saveDiagram());
-        diagram.loadDiagram(localStorage.getItem('export'));
-        diagram.exportDiagram({
-            fileName: document.getElementById("exportfileName").value,
-            format: document.getElementById("exportFormat").value,
-            mode:'Download'
-        });
-        if(zoom <= 0.45){
-            diagram.fitToPage({mode:'Page',region:'Content'});
-        }else{
-            diagram.scrollSettings.horizontalOffset = hOffset;
-            diagram.scrollSettings.verticalOffset = vOffset;
-        }
-        diagram.dataBind();
-        exportDialog.hide();
-    };
-     // To download diagram json.
-     UtilityMethods.prototype.download = function(data)
-     {
-         if (window.navigator.msSaveBlob) {
-             var blob = new Blob([data], { type: 'data:text/json;charset=utf-8,' });
-             window.navigator.msSaveOrOpenBlob(blob, 'Diagram.json');
-         }
-         else {
-             var dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(data);
-             var a = document.createElement('a');
-             a.href = dataStr;
-             a.download = document.getElementById('diagramName') ? document.getElementById('diagramName').innerHTML+'.json':'Diagram.json';
-             document.body.appendChild(a);
-             a.click();
-             a.remove();
-         }
-     };
-     // To remove toolbar selected item
-    UtilityMethods.prototype.removeSelectedToolbarItem = function()
-    {
-        for (var i = 0; i < toolbarObj.items.length; i++) {
-            var item = toolbarObj.items[i];
-            if (item.cssClass.indexOf('tb-item-selected') !== -1 && item.tooltipText !=='Overview') {
+    }
+
+    // To download diagram JSON.
+    download(data) {
+        const dataStr = `data:text/json;charset=utf-8,${encodeURIComponent(data)}`;
+        const a = document.createElement('a');
+        a.href = dataStr;
+        a.download =  document.getElementById('diagramName') ? document.getElementById('diagramName').innerHTML+'.json':'Diagram.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    }
+
+    // To remove toolbar selected item.
+    removeSelectedToolbarItem() {
+        toolbarEditor.ej2_instances[0].items.forEach(item => {
+            if (item.cssClass.includes('tb-item-selected') && item.tooltipText !== 'Overview') {
                 item.cssClass = item.cssClass.replace(' tb-item-selected', '');
             }
+        });
+        toolbarEditor.ej2_instances[0].dataBind();
+    }
+
+    // To print the diagram
+    btnPrintClick() {
+        const options = { region: 'Content' };
+        const { horizontalOffset: hOffset, verticalOffset: vOffset, currentZoom: zoom } = diagram.ej2_instances[0].scrollSettings;
+        localStorage.setItem('print', diagram.ej2_instances[0].saveDiagram());
+        diagram.ej2_instances[0].loadDiagram(localStorage.getItem('print'));
+        diagram.ej2_instances[0].print(options);
+
+        if (zoom <= 0.45) {
+            diagram.ej2_instances[0].fitToPage({ mode: 'Page', region: 'Content' });
+        } else {
+            diagram.ej2_instances[0].scrollSettings.horizontalOffset = hOffset;
+            diagram.ej2_instances[0].scrollSettings.verticalOffset = vOffset;
         }
-        toolbarObj.dataBind();
+        diagram.ej2_instances[0].dataBind();
+    }
+
+    // To export the diagram.ej2_instances[0].
+    btnExportClick() {
+        const { horizontalOffset: hOffset, verticalOffset: vOffset, currentZoom: zoom } = diagram.ej2_instances[0].scrollSettings;
+        localStorage.setItem('export', diagram.ej2_instances[0].saveDiagram());
+        diagram.ej2_instances[0].loadDiagram(localStorage.getItem('export'));
+        diagram.ej2_instances[0].exportDiagram({
+            fileName: document.getElementById("exportfileName").value,
+            format: document.getElementById("exportFormat").value,
+            mode: 'Download'
+        });
+
+        if (zoom <= 0.45) {
+            diagram.ej2_instances[0].fitToPage({ mode: 'Page', region: 'Content' });
+        } else {
+            diagram.ej2_instances[0].scrollSettings.horizontalOffset = hOffset;
+            diagram.ej2_instances[0].scrollSettings.verticalOffset = vOffset;
+        }
+        diagram.ej2_instances[0].dataBind();
+        exportDialog.ej2_instances[0].hide();
+    }
+
+    updateSelection(menuitem) {
+        for (var i = 0; i < menuitem.parentObj.items.length; i++) {
+            // To check the sub items of paper size menu item.
+            if (menuitem.text === menuitem.parentObj.items[i].text) {
+                menuitem.parentObj.items[i].iconCss = 'sf-icon-check-tick';
+            }
+            else {
+                menuitem.parentObj.items[i].iconCss = '';
+            }
+        }
     };
-     // To update page paper size
-     UtilityMethods.prototype.paperListChange = function(args)
-     {
-         var value = args.value || args.item.value;
-         var paperSize = this.getPaperSize(value);
-         var pageWidth = paperSize.pageWidth;
+
+
+    // To update paper size.
+    paperListChange(args) {
+        const value = args.value || args.item.value;
+        const paperSize = this.getPaperSize(value);
+        var pageWidth = paperSize.pageWidth;
          var pageHeight = paperSize.pageHeight;
-         if (pageWidth && pageHeight) {
-             if (diagram.pageSettings.orientation === 'Portrait') {
-                 if (pageWidth > pageHeight) {
-                     var temp = pageWidth;
-                     pageWidth = pageHeight;
-                     pageHeight = temp;
-                 }
-             }
-             else {
-                 if (pageHeight > pageWidth) {
-                     var temp = pageHeight;
-                     pageHeight = pageWidth;
-                     pageWidth = temp;
-                 }
-             }
-             diagram.pageSettings.width = pageWidth;
-             diagram.pageSettings.height = pageHeight;
-         }
-         else{
-             diagram.pageSettings.width = 1460;
-             diagram.pageSettings.height = 600;
-         }
-         diagram.dataBind();
-     };
-    // To get paper size
-    UtilityMethods.prototype.getPaperSize = function(args)
-    {
+
+        if (pageWidth && pageHeight) {
+            if (diagram.ej2_instances[0].pageSettings.orientation === 'Portrait') {
+                if (pageWidth > pageHeight) {
+                    [pageWidth, pageHeight] = [pageHeight, pageWidth];
+                }
+            } else {
+                if (pageHeight > pageWidth) {
+                    [pageHeight, pageWidth] = [pageWidth, pageHeight];
+                }
+            }
+            diagram.ej2_instances[0].pageSettings.width = pageWidth;
+            diagram.ej2_instances[0].pageSettings.height = pageHeight;
+        } else {
+            diagram.ej2_instances[0].pageSettings.width = 1460;
+            diagram.ej2_instances[0].pageSettings.height = 600;
+        }
+        diagram.ej2_instances[0].dataBind();
+    }
+
+    // To get paper size.
+    getPaperSize(args) {
         var paperSize = new PaperSize();
         switch (args) {
             case 'Letter':
@@ -535,84 +410,214 @@ var UtilityMethods = (function () {
                 paperSize.pageHeight = 559;
                 break;
         }
-        return paperSize
-    };
-      // To update paper selection in menubar
-    UtilityMethods.prototype.updateSelection = function(menuitem)
-    {
-        for(i=0;i<menuitem.parentObj.items.length;i++)
-        {
-            // To check the sub items of paper size menu item.
-            if(menuitem.text === menuitem.parentObj.items[i].text){
-                menuitem.parentObj.items[i].iconCss = 'sf-icon-check-tick';
-            }
-            else{
-                menuitem.parentObj.items[i].iconCss = '';
-            }
-        }
-    };
-    // To insert or remove or delete the picture of the node.
-    UtilityMethods.prototype.insertOrRemovePicture = function(args){
-        let option = args.item.text;
-        switch(option){
-            case 'Insert':
-            case 'Change':
-                document.getElementById('pictureUpload').click();
+        return paperSize;
+    }
+
+    // To get dialog buttons.
+    getDialogButtons(dialogType) {
+        const buttons = [];
+        switch (dialogType) {
+            case 'export':
+                buttons.push({
+                    click: this.btnExportClick.bind(this),
+                    buttonModel: { content: 'Export', cssClass: 'e-flat e-db-primary', isPrimary: true }
+                });
                 break;
-            case 'Delete':
-            case 'Show/Hide':
-                this.removePicture(option);
+            case 'editNode':
+                buttons.push({
+                    click: this.btnEditNodeClick.bind(this),
+                    buttonModel: { content: 'Apply', cssClass: 'e-flat e-db-primary', isPrimary: true }
+                });
+                break;
+            case 'search':
+                buttons.push(
+                    {
+                        click: this.btnSearchClick.bind(this),
+                        buttonModel: { cssClass: 'e-flat e-db-primary', iconCss: 'e-icons e-search', isPrimary: true }
+                    },
+                    {
+                        click: this.btnPrevClick.bind(this),
+                        buttonModel: { content: '&#171; Previous', cssClass: 'e-flat e-db-primary', isPrimary: true }
+                    },
+                    {
+                        click: this.btnNextClick.bind(this),
+                        buttonModel: { content: 'Next &#187;', cssClass: 'e-flat e-db-primary', isPrimary: true }
+                    }
+                );
+                break;
         }
-    };
-    // To remove the picture of the node.
-    UtilityMethods.prototype.removePicture = function(option){
-        let id = diagram.selectedItems.nodes[0].data.Id;
-        let nodeObj = diagram.dataSourceSettings.dataSource.dataSource.json.find((obj) => obj.Id === id);
-        var imageTag = document.getElementById( diagram.selectedItems.nodes[0].id+'_picimage');
-        if(option === 'Delete'){
-            nodeObj.ImageUrl = '';
-            imageTag.href.baseVal = '';
-        }else{
-            if (nodeObj.ImageUrl !== '') {
-                showHidePictures.push({ id: nodeObj.Id, imageUrl: nodeObj.ImageUrl });
-                nodeObj.ImageUrl = '';
-                imageTag.href.baseVal = '';
-              } else {
-                let obj = showHidePictures.find((item) => item.id === nodeObj.Id);
-                nodeObj.ImageUrl = obj ? obj.imageUrl : '';
-                imageTag.href.baseVal = obj ? obj.imageUrl : '';
-                // Find the index of the object in showHidePictures
-                let index = showHidePictures.findIndex((item) => item.id === nodeObj.Id);
-                // If the object exists in showHidePictures, remove it using splice()
-                if (index !== -1) {
-                  showHidePictures.splice(index, 1);
-                }
-              }
+
+        if (dialogType !== 'search') {
+            buttons.push({
+                click: this.btnCancelClick.bind(this),
+                buttonModel: { content: 'Cancel', cssClass: 'e-flat', isPrimary: true }
+            });
         }
-    };
-    // To choose whether to modify the image alignment or employee details.
-    UtilityMethods.prototype.modifyNodeTemplate = function (args) {
-        let template = args.item ? args.item.text : currentShapeTemplate;
-        let newValue = args.value ? args.value : fieldsList.value;
-        if(args.item && args.item.text){
-            if(template !== currentShapeTemplate){
-                currentShapeTemplate = template;
-                this.updateNodeTemplate(newValue, template);
+        return buttons;
+    }
+
+    // To handle search functionality.
+    btnSearchClick(args) {
+        const selectedValue = document.getElementById('searchDropDown').value;
+        const searchText = document.getElementById('searchBox').value.trim().toLowerCase();
+        this.matchingNodes = [];
+        this.currentIndex = 0;
+        diagram.ej2_instances[0].clearSelection();
+
+        if (!searchText) return; // Skip if empty
+
+        this.matchingNodes = diagram.ej2_instances[0].nodes.filter(node => {
+            const data = node.data;
+            const fieldValue = (field) =>
+                data[field] ? data[field].toString().toLowerCase().replace(/\s+/g, '') : '';
+
+            switch (selectedValue) {
+                case 'Name':
+                    return fieldValue('Name').includes(searchText);
+                case 'Employee ID':
+                    return fieldValue('EmployeeID').includes(searchText);
+                case 'Designation':
+                    return fieldValue('Designation').includes(searchText);
+                case 'Team':
+                    return fieldValue('Team').includes(searchText);
+                case 'Email ID':
+                    return fieldValue('EmailId').includes(searchText);
+                case 'Phone Number':
+                    return fieldValue('PhoneNumber').includes(searchText);
+                default:
+                    return false;
             }
-        }else{
-            this.updateNodeTemplate(newValue, template);
+        });
+
+        if (this.matchingNodes.length > 0) {
+            diagram.ej2_instances[0].select([this.matchingNodes[this.currentIndex]]);
         }
-    };
-    // To update the setNodeTemplate method of diagram.
-    UtilityMethods.prototype.updateNodeTemplate = function (newValue, template) {
-        diagram.setNodeTemplate = function(obj,diagram) {
+    }
+
+
+    btnNextClick() {
+        if (this.matchingNodes.length > 0) {
+            this.currentIndex = (this.currentIndex + 1) % this.matchingNodes.length;
+            diagram.ej2_instances[0].select([this.matchingNodes[this.currentIndex]]);
+        }
+    }
+
+    btnPrevClick() {
+        if (this.matchingNodes.length > 0) {
+            this.currentIndex = (this.currentIndex - 1 + this.matchingNodes.length) % this.matchingNodes.length;
+            diagram.ej2_instances[0].select([this.matchingNodes[this.currentIndex]]);
+        }
+    }
+
+    btnCancelClick(args) {
+        const key = args.target.offsetParent.id;
+        if (key === 'exportDialog') {
+            exportDialog.ej2_instances[0].hide();
+        } else if (key === 'editNodeDialog') {
+            editNodeDialog.ej2_instances[0].hide();
+        }
+    }
+
+    // To edit the employee details in a node.
+    btnEditNodeClick() {
+        const node = diagram.ej2_instances[0].selectedItems.nodes[0];
+        let name = document.getElementById('nodeName');
+        let designation = document.getElementById('nodeRole');
+        let employeeID = document.getElementById('nodeEmployeeID');
+        let team = document.getElementById('nodeTeam');
+        let email = document.getElementById('nodeEmail');
+        let phoneNo = document.getElementById('nodePhoneNumber');
+        node.data.Name = name.value;
+        var nameText = document.getElementById(node.id + '_text1_text');
+        if (nameText) {
+            let nameTspanElement = nameText.querySelector("tspan");
+            if (nameTspanElement) nameTspanElement.textContent = name.value;
+        }
+        node.data.Designation = designation.value;
+        var desigText = document.getElementById(node.id + '_desig_text');
+        if (desigText) {
+            let designTspanElement = desigText.querySelector("tspan");
+            if (designTspanElement) designTspanElement.textContent = designation.value;
+        }
+        node.data.EmployeeID = employeeID.value;
+        var eidText = document.getElementById(node.id + '_eid_text');
+        if (eidText) {
+            let eidTspanElement = eidText.querySelector("tspan");
+            if (eidTspanElement) eidTspanElement.textContent = employeeID.value;
+        }
+        node.data.Team = team.value;
+        var teamText = document.getElementById(node.id + '_team_text');
+        if (teamText) {
+            let teamTspanElement = teamText.querySelector("tspan");
+            if (teamTspanElement) teamTspanElement.textContent = team.value;
+        }
+        node.data.EmailId = email.value;
+        var emailText = document.getElementById(node.id + '_email_text');
+        if (emailText) {
+            let emailTspanElement = emailText.querySelector("tspan");
+            if (emailTspanElement) emailTspanElement.textContent = email.value;
+        }
+        node.data.PhoneNumber = phoneNo.value;
+        var phoneText = document.getElementById(node.id + '_phone_text');
+        if (phoneText) {
+            let phoneTspanElement = phoneText.querySelector("tspan");
+            if (phoneTspanElement) phoneTspanElement.textContent = phoneNo.value;
+        }
+        node.tooltip.content = this.getContent(node.data);
+        diagram.setNodeTemplate = diagram.setNodeTemplate;
+        editNodeDialog.ej2_instances[0].hide();
+    }
+
+    zoomChange(args, diagram) {
+        if (args.isInteracted) {
+            const zoom = { zoomFactor: ((args.value / 100) / diagram.scrollSettings.currentZoom) - 1 };
+            diagram.zoomTo(zoom);
+            document.getElementById('zoomSliderText').value = `${args.value}%`;
+            diagram.dataBind();
+        }
+    }
+    getContent(obj) {
+        var tooltipContent = document.createElement('div');
+        tooltipContent.innerHTML = `
+          <div>
+            <table style="border-collapse: collapse; width: 200px; background-color: #f4f4f4;">
+            <tr>
+                <td style="border: 1px solid #d3d3d3; padding: 5px; background-color: #e9e9e9;">Name:</td>
+                <td style="border: 1px solid #d3d3d3; padding: 5px;">${obj.Name}</td>
+            </tr>
+              <tr>
+                <td style="border: 1px solid #d3d3d3; padding: 5px; background-color: #e9e9e9;">Role:</td>
+                <td style="border: 1px solid #d3d3d3; padding: 5px;">${obj.Designation}</td>
+              </tr>
+              <tr>
+                <td style="border: 1px solid #d3d3d3; padding: 5px; background-color: #e9e9e9;">Empoyee ID:</td>
+                <td style="border: 1px solid #d3d3d3; padding: 5px;">${obj.EmployeeID}</td>
+              </tr>
+              <tr>
+                <td style="border: 1px solid #d3d3d3; padding: 5px; background-color: #e9e9e9;">Team:</td>
+                <td style="border: 1px solid #d3d3d3; padding: 5px;">${obj.Team}</td>
+              </tr>
+              <tr>
+                <td style="border: 1px solid #d3d3d3; padding: 5px; background-color: #e9e9e9;">Email ID::</td>
+                <td style="border: 1px solid #d3d3d3; padding: 5px;">${obj.EmailId}</td>
+              </tr>
+              <tr>
+                <td style="border: 1px solid #d3d3d3; padding: 5px; background-color: #e9e9e9;">Phone Number:</td>
+                <td style="border: 1px solid #d3d3d3; padding: 5px;">${obj.PhoneNumber}</td>
+              </tr>
+            </table>
+          </div>`;
+        return tooltipContent;
+    }
+    updateNodeTemplate(newValue, template, fieldsList) {
+        diagram.ej2_instances[0].setNodeTemplate = function(obj,diagram) {
             let content = new ej.diagrams.StackPanel();
             content.id = obj.id + '_outerstack';
             content.orientation = 'Horizontal';
             content.style.fill = obj.data.Fill;
             content.style.strokeColor = obj.data.StrokeColor;
             content.padding = { left: 5, right: 10, top: 5, bottom: 5 };
-        
+
             // Add the line at the top of the outer stack
             let line = new ej.diagrams.PathElement();
             line.data = 'M0,0 L1,0'; // Line from (0,0) to (1,0)
@@ -624,7 +629,7 @@ var UtilityMethods = (function () {
             line.horizontalAlignment = 'Stretch';
             line.verticalAlignment = 'Top';
             line.id = obj.id + '_line';
-        
+
             let image = new ej.diagrams.ImageElement();
             image.width = 50;
             image.height = 50;
@@ -632,14 +637,14 @@ var UtilityMethods = (function () {
             image.id = obj.id + '_pic';
             image.style.strokeColor = 'transparent';
             image.style.fill = 'transparent';
-        
+
             let innerStack = new ej.diagrams.StackPanel();
             innerStack.style.strokeColor = 'transparent';
             innerStack.style.fill = 'transparent';
             innerStack.margin = { left: 5, right: 0, top: 0, bottom: 0 };
             innerStack.id = obj.id + '_innerstack';
             let text;let desigText;let teamText;let eidText;let emailText;let phoneText;
-            let childElements = [line];
+            let childElements = [];
            if(newValue.indexOf('Name') !== -1){
                 text = new ej.diagrams.TextElement();
                 text.content = (obj.data).Name;
@@ -740,7 +745,7 @@ var UtilityMethods = (function () {
                 phoneText.id = obj.id + '_phone';
                 childElements.push(phoneText);
            }
-        
+            childElements.push(line);
             innerStack.children = childElements;
             if(template === 'No image'){
                 content.children = [innerStack];
@@ -757,23 +762,127 @@ var UtilityMethods = (function () {
                     content.height = 50;
                 }
             }
-        
+
             return content;
         };
-        diagram.dataBind();
-        diagram.clear();
-        diagram.refresh();
-        diagram.fitToPage({mode:'Page',region:'Content'});
-    };
-    // To modify the zoom value of diagram.
-    UtilityMethods.prototype.zoomChange = function (args) {
-        if(args.isInteracted){
-            var zoom = {};
-            zoom.zoomFactor = ((args.value/100) / diagram.scrollSettings.currentZoom) - 1;
-            diagram.zoomTo(zoom);
-            document.getElementById('zoomSliderText').value = args.value.toString() + '%';
-            diagram.dataBind();
+        diagram.ej2_instances[0].dataBind();
+        diagram.ej2_instances[0].clear();
+        diagram.ej2_instances[0].refresh();
+        diagram.ej2_instances[0].fitToPage({mode:'Page',region:'Content'});
+        this.updateDiagramViews(diagram.ej2_instances[0]);
+    }
+
+     updateDiagramViews(diagram){
+        // While calling diagram refresh, the overview is removed from the diagram views causing diagram not visible after load or creating new page.
+        const overview = document.getElementById('overview').ej2_instances[0];
+        if (diagram.views.length === 1 && diagram.views[0] !== 'overview') {
+            diagram.views.push(overview.element.id);
+            diagram.views[overview.element.id] = overview;
+        }
+    }
+
+    modifyNodeTemplate(args) {
+        if (expandable.checked) {
+            expandIcon.expandIconShape = 'Minus';
+            expandIcon.collapseIconShape = 'Plus';
+        } else {
+            expandIcon.expandIconShape  ='None';
+            expandIcon.collapseIconShape = 'None';
+        }
+        const fieldsList= document.getElementById('fieldsDropdown').ej2_instances[0];
+        const template = args.item ? args.item.text : this.currentShapeTemplate;
+        let newValue = args.value ? args.value : fieldsList.value;
+        if(args.item && args.item.text){
+            if(template !== this.currentShapeTemplate){
+                this.currentShapeTemplate = template;
+                this.updateNodeTemplate(newValue, template, fieldsList);
+            }
+        }else{
+            this.updateNodeTemplate(newValue, template, fieldsList);
+        }
+    }
+
+    insertOrRemovePicture (args){
+        let option = args.item.text;
+        switch(option){
+            case 'Insert':
+            case 'Change':
+                document.getElementById('pictureUpload').click();
+                break;
+            case 'Delete':
+            case 'Show/Hide':
+                this.removePicture(option);
         }
     };
-     return UtilityMethods;
-}());
+    // To remove the picture of the node.
+    removePicture (option){
+        let node = diagram.ej2_instances[0].selectedItems.nodes[0];
+        let id = diagram.ej2_instances[0].selectedItems.nodes[0].data.Id;
+        let nodeObj = diagram.ej2_instances[0].dataSourceSettings.dataSource.dataSource.json.find((obj) => obj.Id === id);
+        var imageTag = document.getElementById( diagram.ej2_instances[0].selectedItems.nodes[0].id+'_picimage');
+        if(option === 'Delete'){
+            nodeObj.ImageUrl = '';
+            if (imageTag) {
+                imageTag.href.baseVal = '';
+            }
+            this.removeImageFromWrapper(node);
+        }else{
+            if (nodeObj.ImageUrl !== '') {
+                this.showHidePictures.push({ id: nodeObj.Id, imageUrl: nodeObj.ImageUrl });
+                nodeObj.ImageUrl = '';
+                if (imageTag) {
+                    imageTag.href.baseVal = '';
+                }
+                this.removeImageFromWrapper(node);
+              } else {
+                let obj = this.showHidePictures.find((item) => item.id === nodeObj.Id);
+                nodeObj.ImageUrl = obj ? obj.imageUrl : '';
+                if (imageTag) {
+                    imageTag.href.baseVal = obj ? obj.imageUrl : '';
+                }
+                this.addImageToWrapper(node, obj);
+                // Find the index of the object in showHidePictures
+                let index = this.showHidePictures.findIndex((item) => item.id === nodeObj.Id);
+                // If the object exists in showHidePictures, remove it using splice()
+                if (index !== -1) {
+                    this.showHidePictures.splice(index, 1);
+                }
+              }
+        }
+    };
+    addImageToWrapper (node, obj, url) {
+        if (node.wrapper && node.wrapper.children && node.wrapper.children[0] && node.wrapper.children[0].children) {
+            // Use obj?.imageUrl for optional chaining, or url as a fallback, or an empty string as the default.
+            const imageUrl = obj?.imageUrl || url || '';
+
+            // Iterate over each child and set the source to the determined imageUrl
+            for (let i = 0; i < node.wrapper.children[0].children.length; i++) {
+                let child = node.wrapper.children[0].children[i];
+
+                // Ensure the child actually has a source property before setting it
+                if (child instanceof ej.diagrams.ImageElement) {
+                    child.source = imageUrl;
+                }
+            }
+        }
+    }
+    removeImageFromWrapper (node) {
+        if(node.wrapper.children[0].children) {
+            for (let i=0 ; i< node.wrapper.children[0].children.length; i++) {
+                let child = node.wrapper.children[0].children[i];
+                if (child && child instanceof ej.diagrams.ImageElement) {
+                    child.source = '';
+                }
+            }
+        }
+    }
+
+}
+
+class PaperSize {
+    constructor() {
+        // Define properties or methods if needed
+    }
+}
+
+export default UtilityMethods;

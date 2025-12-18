@@ -1,46 +1,59 @@
-var DiagramClientSideEvents = (function () {
-    function DiagramClientSideEvents(){
-    };
+
+class DiagramClientSideEvents {
+    constructor() {
+        this.currentShapeTemplate = 'Image at left'
+    }
+
     // Selection change event.
-    DiagramClientSideEvents.prototype.selectionChange = function (args) {
-        
-            if(args.state === 'Changed'){
-                if(args.newValue.length > 0){
-                  this.applyFillColor(args.newValue);
-                  this.enableItems();
-                }
-                if(args.oldValue.length > 0 && (args.newValue.length === 0 || args.oldValue[0].id !== args.newValue[0].id)){
-                    this.removeFillColor(args.oldValue);
-                }
-                if(args.newValue.length === 0){
-                    this.disableItems();
-                }
+    selectionChange(args) {
+        if (args.state === 'Changed') {
+            if (args.newValue.length > 0) {
+                this.applyFillColor(args.newValue);
+                this.enableItems();
             }
-    };
+            if (
+                args.oldValue.length > 0 &&
+                (args.newValue.length === 0 || args.oldValue[0].id !== args.newValue[0].id)
+            ) {
+                this.removeFillColor(args.oldValue);
+            }
+            if (args.newValue.length === 0) {
+                this.disableItems();
+            }
+        }
+    }
+     historyChange(args) {
+        const toolbarContainer = document.getElementsByClassName('db-toolbar-container')[0];
+        toolbarContainer.classList.remove('db-undo', 'db-redo');
+    }
     // To apply fill color to the selected node.
-    DiagramClientSideEvents.prototype.applyFillColor = function (obj) {
-        for (var i = 0; i < obj.length; i++) {
-            if(obj[i] instanceof ej.diagrams.Node){
-                let outerContainer = document.getElementById(obj[i].id+'_outerstack');
-                outerContainer.style.fill = obj[i].data.RatingColor;
+    applyFillColor(obj) {
+        obj.forEach(item => {
+            if (item instanceof ej.diagrams.Node) {
+                const outerContainer = document.getElementById(`${item.id}_outerstack`);
+                outerContainer.style.fill = item.data.RatingColor;
+                 item.style.fill = item.data.RatingColor;
             }
-        }
-        diagram.dataBind();
-    };
+        });
+        diagram.ej2_instances[0].dataBind();
+    }
+
     // To remove fill color of selected node.
-    DiagramClientSideEvents.prototype.removeFillColor = function (obj) {
-        for (var i = 0; i < obj.length; i++) {
-            if(obj[i] instanceof ej.diagrams.Node){
-                let outerContainer = document.getElementById(obj[i].id+'_outerstack');
-                outerContainer.style.fill = obj[i].data.Fill;
+    removeFillColor(obj) {
+        obj.forEach(item => {
+            if (item instanceof ej.diagrams.Node) {
+                const outerContainer = document.getElementById(`${item.id}_outerstack`);
+                outerContainer.style.fill = item.data.Fill;
+                item.style.fill = item.data.Fill;
             }
-        }
-        diagram.dataBind();
-    };
-    // To execute userhandle click.
-    DiagramClientSideEvents.prototype.onUserHandleMouseDown = function (args) {
-        let option = args.element.name;
-        switch(option){
+        });
+        diagram.ej2_instances[0].dataBind();
+    }
+
+    // To execute user handle click.
+    onUserHandleMouseDown(args) {
+        const option = args.element.name;
+        switch (option) {
             case 'Add New Child':
                 this.addChild(args);
                 break;
@@ -52,78 +65,110 @@ var DiagramClientSideEvents = (function () {
                 this.editFields(args);
                 break;
         }
-    };
-    // To enable items when we select node.
-    DiagramClientSideEvents.prototype.enableItems = function () {
-        if(currentShapeTemplate !== 'No image'){
-            let pictureDropdown = document.getElementById('pictureDropdown');
+    }
+
+    // To enable items when a node is selected.
+    enableItems() {
+        if (this.currentShapeTemplate !== 'No image') {
+            const pictureDropdown = document.getElementById('pictureDropdown');
             pictureDropdown.style.cssText = 'pointer-events: auto !important; opacity:1';
         }
-        let assistantBtn = document.getElementById('addAssistantBtn');
+        const assistantBtn = document.getElementById('addAssistantBtn');
         assistantBtn.style.cssText = 'pointer-events: auto !important; opacity:1; font-size:10px';
-        if(fieldsList.value.length > 0){
-            let labelStyleItems = document.getElementsByClassName('item-singleSelect');
-            for (var i = 0; i < labelStyleItems.length; i++) {
-                labelStyleItems[i].style.cssText = 'pointer-events: auto !important; opacity:1';
+        const fieldsList= document.getElementById('fieldsDropdown').ej2_instances[0];
+        if (fieldsList.value.length > 0) {
+            const labelStyleItems = document.getElementsByClassName('item-singleSelect');
+            Array.from(labelStyleItems).forEach(item => {
+                item.style.cssText = 'pointer-events: auto !important; opacity:1';
+            });
+        }
+
+        const colorItems = document.getElementsByClassName('item-singleSelectColor');
+        Array.from(colorItems).forEach(item => {
+            item.style.cssText = 'pointer-events: auto !important; opacity:1';
+        });
+    }
+
+    // To disable items when no node is selected.
+    disableItems() {
+        const pictureDropdown = document.getElementById('pictureDropdown');
+        pictureDropdown.style.cssText = 'pointer-events: none !important; opacity:0.5';
+        const assistantBtn = document.getElementById('addAssistantBtn');
+        assistantBtn.style.cssText = 'pointer-events: none !important; opacity:0.5; font-size:10px';
+
+        const labelStyleItems = document.getElementsByClassName('item-singleSelect');
+        Array.from(labelStyleItems).forEach(item => {
+            item.style.cssText = 'pointer-events: none !important; opacity:0.5';
+        });
+
+        const colorItems = document.getElementsByClassName('item-singleSelectColor');
+        Array.from(colorItems).forEach(item => {
+            item.style.cssText = 'pointer-events: none !important; opacity:0.5';
+        });
+    }
+
+    // To add a child to the selected node.
+    addChild(args) {
+        var diagramElement = document.getElementById('diagram');
+        if (diagramElement) {
+            var diagram = diagramElement.ej2_instances[0];
+            if (diagram.selectedItems.nodes.length > 0) {
+                const data = diagram.dataSourceSettings.dataSource.dataSource.json;
+                const newData = [
+                    {
+                        Id: ej.diagrams.randomId(),
+                        Name: 'Name',
+                        Designation: 'Designation',
+                        RatingColor: '#C34444',
+                        ReportingPerson: diagram.selectedItems.nodes[0].data.Id,
+                        ImageUrl: './images/yoshi.png',
+                        Team: 'JavaScript',
+                        EmployeeID: `SYNC10${data.length + 1}`,
+                        EmailId: `newEmployee${data.length + 1}@gmail.com`,
+                        PhoneNumber: `0324 - 18193${data.length + 1}`,
+                        IsBold: false,
+                        IsItalic: false,
+                        Decoration: 'None',
+                        FontFamily: 'Arial',
+                        FontSize: 12,
+                        color: 'black',
+                        Fill: 'white',
+                        StrokeColor: 'black'
+                    }
+                ];
+
+                const newNode = {
+                    id: ej.diagrams.randomId(),
+                    data: newData[0],
+                    width: 100,
+                    height: 50
+                };
+                diagram.add(newNode);
+
+                const newConnector = {
+                    id: ej.diagrams.randomId(),
+                    sourceID: diagram.selectedItems.nodes[0].id,
+                    targetID: newNode.id
+                };
+                diagram.add(newConnector);
+                diagram.dataSourceSettings.dataSource.dataSource.json = data.concat(newData);
+                diagram.doLayout();
             }
         }
-        let colorItems = document.getElementsByClassName('item-singleSelectColor');
-        for(var i = 0; i < colorItems.length; i++){
-            colorItems[i].style.cssText = 'pointer-events: auto !important; opacity:1';
-        }
-    };
-    // To disable itmes when there is no selection
-    DiagramClientSideEvents.prototype.disableItems = function () {
-        let pictureDropdown = document.getElementById('pictureDropdown');
-        pictureDropdown.style.cssText = 'pointer-events: none !important; opacity:0.5';
-        let assistantBtn = document.getElementById('addAssistantBtn');
-        assistantBtn.style.cssText = 'pointer-events: none !important; opacity:0.5; font-size:10px';
-        let labelStyleItems = document.getElementsByClassName('item-singleSelect');
-        for (var i = 0; i < labelStyleItems.length; i++) {
-            labelStyleItems[i].style.cssText = 'pointer-events: none !important; opacity:0.5';
-        }
-        let colorItems = document.getElementsByClassName('item-singleSelectColor');
-        for(var i = 0; i < colorItems.length; i++){
-            colorItems[i].style.cssText = 'pointer-events: none !important; opacity:0.5';
-        }
-    };
-    // To add child to the selected node.
-    DiagramClientSideEvents.prototype.addChild = function (args) {
-        if(diagram.selectedItems.nodes.length > 0){
-            let data = diagram.dataSourceSettings.dataSource.dataSource.json;
-            let newData = [{
-                'Id': ej.diagrams.randomId(),
-                'Name': 'Name',
-                'Designation': 'Designation',
-                'RatingColor': '#C34444',
-                'ReportingPerson': diagram.selectedItems.nodes[0].data.Id,
-                "ImageUrl":'./images/yoshi.png',
-                "Team": "JavaScript",
-                "EmployeeID": "SYNC10" + (data.length + 1),
-                "EmailId": "newEmployee"+(data.length + 1)+"@gmail.com",
-                "PhoneNumber": "0324 - 18193"+(data.length + 1),
-                "IsBold": false,"IsItalic":false,"Decoration":"None",
-                "FontFamily":"Arial","FontSize":12,"color":"black",
-                "Fill":"white","StrokeColor":"black",
-            }];
-            let newNode = {id:ej.diagrams.randomId(),data:newData[0],width:100,height:50};
-            diagram.add(newNode);
-            let newConnector = {id:ej.diagrams.randomId(),sourceID:diagram.selectedItems.nodes[0].id,targetID:newNode.id};
-            diagram.add(newConnector);
-            diagram.dataSourceSettings.dataSource.dataSource.json = data.concat(newData);
-            diagram.doLayout();
-        }
-    };
-    // To append the values of selected node in the respective text boxed and to open the editNode dialog box.
-    DiagramClientSideEvents.prototype.editFields = function (args) {
-        let editBox = document.getElementById('editNodeDialog').ej2_instances[0];
-        let name = document.getElementById('nodeName');
-        let designation = document.getElementById('nodeRole');
-        let employeeID = document.getElementById('nodeEmployeeID');
-        let team = document.getElementById('nodeTeam');
-        let email = document.getElementById('nodeEmail');
-        let phoneNo = document.getElementById('nodePhoneNumber');
-        let node = diagram.selectedItems.nodes[0];
+
+    }
+
+    // To append values of the selected node to respective textboxes and open the editNode dialog box.
+    editFields(args) {
+        const editBox = document.getElementById('editNodeDialog').ej2_instances[0];
+        const name = document.getElementById('nodeName');
+        const designation = document.getElementById('nodeRole');
+        const employeeID = document.getElementById('nodeEmployeeID');
+        const team = document.getElementById('nodeTeam');
+        const email = document.getElementById('nodeEmail');
+        const phoneNo = document.getElementById('nodePhoneNumber');
+        const node = diagram.ej2_instances[0].selectedItems.nodes[0];
+
         name.value = node.data.Name;
         designation.value = node.data.Designation;
         employeeID.value = node.data.EmployeeID;
@@ -131,26 +176,29 @@ var DiagramClientSideEvents = (function () {
         email.value = node.data.EmailId;
         phoneNo.value = node.data.PhoneNumber;
         editBox.show();
-    };
-    // History change event
-    DiagramClientSideEvents.prototype.historyChange = function (args) {
-        var toolbarContainer = document.getElementsByClassName('db-toolbar-container')[0];
-        toolbarContainer.classList.remove('db-undo');
-        toolbarContainer.classList.remove('db-redo');
-        if (diagram.historyManager.undoStack.length > 0) {
-            toolbarContainer.classList.add('db-undo');
+    }
+
+    // To update the zoom slider value based on diagram zoom.
+      scrollChange(args) {
+        if (args.panState === 'Progress') {
+            const zoomValue = parseFloat(args.source.scrollSettings.currentZoom);
+            zoomSlider.ej2_instances[0].value = zoomValue * 100;
+            document.getElementById('zoomSliderText').value = `${Math.round(zoomValue * 100)}%`;
         }
-        if (diagram.historyManager.redoStack.length > 0) {
-            toolbarContainer.classList.add('db-redo');
+    }
+
+    // Collection change event.
+    collectionChange (args) {
+        if (args.state === 'Changed' && args.type === 'Removal') {
+            let node = args.element;
+            let data = node.data;
+            if (data) {
+                let filterData = diagram.ej2_instances[0].dataSourceSettings.dataSource.dataSource.json.filter(x=>x.Name === data.Name);
+                let index = diagram.ej2_instances[0].dataSourceSettings.dataSource.dataSource.json.indexOf(filterData[0]);
+                diagram.ej2_instances[0].dataSourceSettings.dataSource.dataSource.json.splice(index,1);
+            }
         }
-    };
-    // To update the zoom slider value based on diagram zoom
-    DiagramClientSideEvents.prototype.scrollChange = function (args) {
-        if(args.panState === 'Progress'){
-           var zoomValue = parseFloat(args.source.scrollSettings.currentZoom.toFixed(1));
-           zoomSlider.value = zoomValue * 100;
-           document.getElementById('zoomSliderText').value = Math.round(zoomSlider.value) + '%';
-        }
-    };
-        return DiagramClientSideEvents;
-}());
+    }
+}
+
+export default DiagramClientSideEvents;

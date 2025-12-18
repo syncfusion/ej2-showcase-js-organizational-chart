@@ -38,7 +38,7 @@
 }
 
 .e-toolbar .e-toolbar-items .e-toolbar-item .e-tbar-btn.e-btn {
-  height: calc(100% - 10px);
+  height: calc(100% - 1px);
   margin: 4px 0;
   min-height: 0;
   min-width: 0;
